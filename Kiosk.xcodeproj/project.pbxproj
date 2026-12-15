@@ -11,7 +11,20 @@
 		00000000000000000000001F /* KioskViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000015 /* KioskViewController.swift */; };
 		000000000000000000000020 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000016 /* SettingsView.swift */; };
 		000000000000000000000021 /* PageMonitor.js in Resources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000017 /* PageMonitor.js */; };
+		000000000000000000000040 /* KioskSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000030 /* KioskSettings.swift */; };
+		000000000000000000000041 /* ReloadScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000031 /* ReloadScheduler.swift */; };
+		000000000000000000000042 /* KioskSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000032 /* KioskSettingsTests.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		000000000000000000000056 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 000000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 000000000000000000000007;
+			remoteInfo = "yamagoya kiosk";
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
 		00000000000000000000000A /* yamagoya kiosk.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = "yamagoya kiosk.app"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -20,6 +33,10 @@
 		000000000000000000000016 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		000000000000000000000017 /* PageMonitor.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = PageMonitor.js; sourceTree = "<group>"; };
 		000000000000000000000018 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		000000000000000000000030 /* KioskSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KioskSettings.swift; sourceTree = "<group>"; };
+		000000000000000000000031 /* ReloadScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReloadScheduler.swift; sourceTree = "<group>"; };
+		000000000000000000000032 /* KioskSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KioskSettingsTests.swift; sourceTree = "<group>"; };
+		000000000000000000000050 /* KioskTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = KioskTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -27,6 +44,7 @@
 			isa = PBXGroup;
 			children = (
 				000000000000000000000003 /* Kiosk */,
+				000000000000000000000051 /* KioskTests */,
 				000000000000000000000004 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -36,6 +54,8 @@
 			children = (
 				000000000000000000000014 /* KioskApp.swift */,
 				000000000000000000000015 /* KioskViewController.swift */,
+				000000000000000000000030 /* KioskSettings.swift */,
+				000000000000000000000031 /* ReloadScheduler.swift */,
 				000000000000000000000016 /* SettingsView.swift */,
 				000000000000000000000017 /* PageMonitor.js */,
 				000000000000000000000018 /* Info.plist */,
@@ -46,9 +66,18 @@
 		000000000000000000000004 /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				000000000000000000000050 /* KioskTests.xctest */,
 				00000000000000000000000A /* yamagoya kiosk.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		000000000000000000000051 /* KioskTests */ = {
+			isa = PBXGroup;
+			children = (
+				000000000000000000000032 /* KioskSettingsTests.swift */,
+			);
+			path = KioskTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -70,12 +99,33 @@
 			productReference = 00000000000000000000000A /* yamagoya kiosk.app */;
 			productType = "com.apple.product-type.application";
 		};
+		000000000000000000000052 /* KioskTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 000000000000000000000053 /* Build configuration list for PBXNativeTarget "KioskTests" */;
+			buildPhases = (
+				000000000000000000000054 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				000000000000000000000055 /* PBXTargetDependency */,
+			);
+			name = KioskTests;
+			productName = KioskTests;
+			productReference = 000000000000000000000050 /* KioskTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
 		000000000000000000000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
+				TargetAttributes = {
+					000000000000000000000052 = {
+						TestTargetID = 000000000000000000000007;
+					};
+				};
 			};
 			buildConfigurationList = 000000000000000000000008 /* Build configuration list for PBXProject "Kiosk" */;
 			compatibilityVersion = "Xcode 14.0";
@@ -90,6 +140,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				000000000000000000000052 /* KioskTests */,
 				000000000000000000000007 /* yamagoya kiosk */,
 			);
 		};
@@ -113,11 +164,29 @@
 			files = (
 				00000000000000000000001E /* KioskApp.swift in Sources */,
 				00000000000000000000001F /* KioskViewController.swift in Sources */,
+				000000000000000000000040 /* KioskSettings.swift in Sources */,
+				000000000000000000000041 /* ReloadScheduler.swift in Sources */,
 				000000000000000000000020 /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		000000000000000000000054 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				000000000000000000000042 /* KioskSettingsTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		000000000000000000000055 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 000000000000000000000007 /* yamagoya kiosk */;
+			targetProxy = 000000000000000000000056 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		00000000000000000000000B /* Debug */ = {
@@ -147,6 +216,7 @@
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 32M5W34XSX;
+				ENABLE_TESTABILITY = YES;
 				INFOPLIST_FILE = Kiosk/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.yamagoya-data-center.kiosk";
@@ -172,6 +242,36 @@
 			};
 			name = Release;
 		};
+		000000000000000000000057 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 32M5W34XSX;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yamagoya-data-center.kiosk.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/yamagoya kiosk.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/yamagoya kiosk";
+			};
+			name = Debug;
+		};
+		000000000000000000000058 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 32M5W34XSX;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.yamagoya-data-center.kiosk.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/yamagoya kiosk.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/yamagoya kiosk";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -189,6 +289,15 @@
 			buildConfigurations = (
 				00000000000000000000000D /* Debug */,
 				00000000000000000000000E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		000000000000000000000053 /* Build configuration list for PBXNativeTarget "KioskTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				000000000000000000000057 /* Debug */,
+				000000000000000000000058 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

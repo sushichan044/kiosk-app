@@ -1,11 +1,24 @@
 import SwiftUI
 
 struct SettingsView: View {
-    @State var address: String
-    @State var seconds: String
-    @State var orientation: KioskOrientation
-    let canCancel: Bool
-    let onFinish: ((url: URL, seconds: Int, orientation: KioskOrientation)?) -> Void
+    @State private var address: String
+    @State private var seconds: String
+    @State private var orientation: KioskOrientation
+    private let canCancel: Bool
+    private let onFinish: (KioskSettings?) -> Void
+
+    init(settings: KioskSettings, onFinish: @escaping (KioskSettings?) -> Void) {
+        address = settings.address
+        seconds = String(settings.refreshSeconds)
+        orientation = settings.orientation
+        canCancel = settings.url != nil
+        self.onFinish = onFinish
+    }
+
+    private var validatedSettings: KioskSettings? {
+        guard let interval = Int(seconds) else { return nil }
+        return KioskSettings(address: address, refreshSeconds: interval, orientation: orientation)
+    }
 
     var body: some View {
         Form {
@@ -41,38 +54,16 @@ struct SettingsView: View {
                 Text("キオスク表示中の向きを固定します。")
             }
             Section {
+                let changes = validatedSettings
                 Button("保存して表示") {
-                    if let url = Self.pageURL(from: address), let interval {
-                        onFinish((url, interval, orientation))
-                    }
+                    if let changes { onFinish(changes) }
                 }
-                .disabled(Self.pageURL(from: address) == nil || interval == nil)
+                .disabled(changes == nil)
 
                 if canCancel {
                     Button("キャンセル", role: .cancel) { onFinish(nil) }
                 }
             }
         }
-    }
-
-    private var interval: Int? {
-        guard let value = Int(seconds), (15...86_400).contains(value) else { return nil }
-        return value
-    }
-
-    static func pageURL(from address: String) -> URL? {
-        let address = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard var components = URLComponents(string: address),
-            let scheme = components.scheme?.lowercased(), ["http", "https"].contains(scheme),
-            let host = components.host, !host.isEmpty,
-            components.user == nil, components.password == nil
-        else { return nil }
-        components.scheme = scheme
-        components.host = host.lowercased()
-        if components.path.isEmpty { components.path = "/" }
-        if (scheme == "http" && components.port == 80) || (scheme == "https" && components.port == 443) {
-            components.port = nil
-        }
-        return components.url
     }
 }

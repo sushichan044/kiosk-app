@@ -1,38 +1,24 @@
 import SwiftUI
 import WebKit
 
-enum KioskOrientation: String {
-    case portrait
-    case landscape
-
-    var mask: UIInterfaceOrientationMask {
+extension KioskOrientation {
+    fileprivate var mask: UIInterfaceOrientationMask {
         self == .portrait ? .portrait : .landscapeRight
     }
 }
 
-final class KioskViewController: UIViewController, WKNavigationDelegate {
-    private let defaults = UserDefaults.standard
+final class KioskViewController: UIViewController {
+    private var settings = KioskSettings()
+    private let scheduler = ReloadScheduler()
     private var page: WKWebView?
     private var navigation: WKNavigation?
     private var pendingRequest: URL?
-    private var reloadTimer: Timer?
-    private var retryScheduled = false
     private var active = false
     private var showingSettings = false
-    private var refreshSeconds: Int {
-        let saved = defaults.integer(forKey: "refreshSeconds")
-        return (15...86_400).contains(saved) ? saved : 300
-    }
-    private var pageURL: URL? {
-        SettingsView.pageURL(from: defaults.string(forKey: "pageURL") ?? "")
-    }
-
-    private var orientation: KioskOrientation {
-        KioskOrientation(rawValue: defaults.string(forKey: "orientation") ?? "") ?? .portrait
-    }
+    private var canLoad: Bool { active && !showingSettings }
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
-        orientation.mask
+        settings.orientation.mask
     }
 
     override var prefersStatusBarHidden: Bool { true }
@@ -57,7 +43,7 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
         let bounds = view.bounds
         // Use the laid-out bounds because scene geometry can lag during rotation.
         let windowIsLandscape = bounds.width > bounds.height
-        let quarterTurn = windowIsLandscape != (orientation == .landscape)
+        let quarterTurn = windowIsLandscape != (settings.orientation == .landscape)
         let rotation: CGFloat = quarterTurn ? (windowIsLandscape ? -.pi / 2 : .pi / 2) : 0
         page.bounds = CGRect(
             origin: .zero,
@@ -69,65 +55,57 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
     }
 
     private func applyOrientation() {
-        if #available(iOS 16.0, *) {
-            setNeedsUpdateOfSupportedInterfaceOrientations()
-            view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: orientation.mask))
-        } else {
-            UIViewController.attemptRotationToDeviceOrientation()
-        }
+        setNeedsUpdateOfSupportedInterfaceOrientations()
+        view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: settings.orientation.mask))
         layoutPage()
     }
 
     func setActive(_ active: Bool) {
+        guard self.active != active else { return }
         self.active = active
-        if active {
-            guard !showingSettings else { return }
-            if pageURL == nil {
-                openSettings()
-            } else {
-                applyOrientation()
-                if page == nil || reloadTimer == nil { loadPage() }
-            }
-        } else {
-            reloadTimer?.invalidate()
-            reloadTimer = nil
+        guard active else {
+            scheduler.cancel()
+            return
         }
+        resumeDisplay()
+    }
+
+    private func resumeDisplay() {
+        guard canLoad else { return }
+        guard settings.url != nil else {
+            openSettings()
+            return
+        }
+        applyOrientation()
+        loadPage()
     }
 
     @objc private func openSettings() {
-        guard !showingSettings, presentedViewController == nil else { return }
+        guard canLoad, presentedViewController == nil else { return }
         showingSettings = true
-        reloadTimer?.invalidate()
-        reloadTimer = nil
-        let settings = SettingsView(
-            address: defaults.string(forKey: "pageURL") ?? "",
-            seconds: String(refreshSeconds),
-            orientation: orientation,
-            canCancel: pageURL != nil
-        ) { [weak self] changes in
+        scheduler.cancel()
+        let form = SettingsView(settings: settings) { [weak self] changes in
             guard let self else { return }
             if let changes {
-                self.defaults.set(changes.url.absoluteString, forKey: "pageURL")
-                self.defaults.set(changes.seconds, forKey: "refreshSeconds")
-                self.defaults.set(changes.orientation.rawValue, forKey: "orientation")
+                changes.save()
+                self.settings = changes
             }
-            self.dismiss(animated: true) {
+            dismiss(animated: true) {
                 self.showingSettings = false
-                self.applyOrientation()
-                self.loadPage()
+                self.resumeDisplay()
             }
         }
-        let controller = UIHostingController(rootView: settings)
+        let controller = UIHostingController(rootView: form)
         controller.modalPresentationStyle = .fullScreen
-        present(controller, animated: pageURL != nil)
+        present(controller, animated: settings.url != nil)
     }
 
     private func loadPage() {
-        guard active, !showingSettings, let url = pageURL else { return }
+        guard canLoad, let url = settings.url else { return }
         let webView = page ?? makeWebView()
         pendingRequest = url
         navigation = webView.load(URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 30))
-        scheduleReload(after: TimeInterval(refreshSeconds))
+        scheduleRefresh()
     }
 
     private func makeWebView() -> WKWebView {
@@ -139,8 +117,10 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
             configuration.userContentController.addUserScript(
                 WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
             )
-            configuration.userContentController.add(PageFailureHandler(target: self), name: "pageFailure")
-            configuration.userContentController.add(PageRecoveryHandler(target: self), name: "pageRecovery")
+            let handler = PageMonitorHandler(target: self)
+            for event in PageEvent.allCases {
+                configuration.userContentController.add(handler, name: event.rawValue)
+            }
         }
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -154,59 +134,37 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
         return webView
     }
 
-    private func scheduleReload(after seconds: TimeInterval) {
-        reloadTimer?.invalidate()
-        retryScheduled = false
-        reloadTimer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
-            MainActor.assumeIsolated { self?.loadPage() }
-        }
+    private func scheduleRefresh() {
+        scheduler.schedule(after: settings.refreshSeconds) { [weak self] in self?.loadPage() }
     }
 
     private func retry() {
-        guard active, !showingSettings else { return }
-        scheduleReload(after: 5)
-        retryScheduled = true
+        guard canLoad else { return }
+        scheduler.retry { [weak self] in self?.loadPage() }
+    }
+}
+
+extension KioskViewController: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let frame = action.targetFrame else { return .cancel }
+        guard frame.isMainFrame else { return .allow }
+        guard let pendingRequest, action.request.url == pendingRequest, action.navigationType == .other else {
+            return .cancel
+        }
+        self.pendingRequest = nil
+        return .allow
     }
 
-    func webView(
-        _ webView: WKWebView,
-        decidePolicyFor action: WKNavigationAction,
-        decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
-    ) {
-        guard let frame = action.targetFrame else {
-            decisionHandler(.cancel)
-            return
-        }
-        if !frame.isMainFrame {
-            decisionHandler(.allow)
-        } else if let pendingRequest, action.request.url == pendingRequest, action.navigationType == .other {
-            self.pendingRequest = nil
-            decisionHandler(.allow)
-        } else {
-            decisionHandler(.cancel)
-        }
-    }
-
-    func webView(
-        _ webView: WKWebView,
-        decidePolicyFor response: WKNavigationResponse,
-        decisionHandler: @escaping @MainActor @Sendable (WKNavigationResponsePolicy) -> Void
-    ) {
-        guard response.isForMainFrame else {
-            decisionHandler(.allow)
-            return
-        }
-        let status = (response.response as? HTTPURLResponse)?.statusCode
-        if let status, (500...599).contains(status) {
-            decisionHandler(.cancel)
+    func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse) async
+        -> WKNavigationResponsePolicy
+    {
+        guard response.isForMainFrame else { return .allow }
+        if let http = response.response as? HTTPURLResponse, (500...599).contains(http.statusCode) {
             retry()
-        } else {
-            let actualURL = response.response.url.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
-            let configuredURL = pageURL.flatMap { URLComponents(url: $0, resolvingAgainstBaseURL: false) }
-            var expectedURL = configuredURL
-            expectedURL?.fragment = actualURL?.fragment
-            decisionHandler(actualURL == expectedURL && response.canShowMIMEType ? .allow : .cancel)
+            return .cancel
         }
+        guard response.canShowMIMEType, let url = response.response.url else { return .cancel }
+        return settings.allowsMainDocument(url) ? .allow : .cancel
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation failed: WKNavigation!, withError error: Error) {
@@ -228,41 +186,29 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
         retry()
     }
 
-    fileprivate func pageReportedFailure() {
-        // A series of failures must not continually postpone the retry.
-        if (reloadTimer?.fireDate.timeIntervalSinceNow ?? .infinity) > 5 {
-            retry()
+    fileprivate func handle(_ event: PageEvent) {
+        guard canLoad else { return }
+        switch event {
+        case .pageFailure: retry()
+        case .pageRecovery:
+            if scheduler.isRetrying { scheduleRefresh() }
         }
     }
-
-    fileprivate func pageReportedRecovery() {
-        guard active, !showingSettings, retryScheduled else { return }
-        scheduleReload(after: TimeInterval(refreshSeconds))
-    }
 }
 
-private final class PageFailureHandler: NSObject, WKScriptMessageHandler {
-    weak var target: KioskViewController?
+private enum PageEvent: String, CaseIterable {
+    case pageFailure, pageRecovery
+}
+
+private final class PageMonitorHandler: NSObject, WKScriptMessageHandler {
+    private weak var target: KioskViewController?
 
     init(target: KioskViewController) {
         self.target = target
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.frameInfo.isMainFrame else { return }
-        target?.pageReportedFailure()
-    }
-}
-
-private final class PageRecoveryHandler: NSObject, WKScriptMessageHandler {
-    weak var target: KioskViewController?
-
-    init(target: KioskViewController) {
-        self.target = target
-    }
-
-    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.frameInfo.isMainFrame else { return }
-        target?.pageReportedRecovery()
+        guard message.frameInfo.isMainFrame, let event = PageEvent(rawValue: message.name) else { return }
+        target?.handle(event)
     }
 }
