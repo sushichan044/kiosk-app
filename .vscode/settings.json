@@ -1,3 +1,4 @@
 {
-    "sweetpad.build.xcodeWorkspacePath": "Kiosk.xcodeproj/project.xcworkspace"
+  "sweetpad.build.xcodeWorkspacePath": "Kiosk.xcodeproj/project.xcworkspace",
+  "sweetpad.build.scheme": "yamagoya kiosk"
 }
