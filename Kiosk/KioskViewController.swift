@@ -1,6 +1,15 @@
 import SwiftUI
 import WebKit
 
+enum KioskOrientation: String {
+    case portrait
+    case landscape
+
+    var mask: UIInterfaceOrientationMask {
+        self == .portrait ? .portrait : .landscapeRight
+    }
+}
+
 final class KioskViewController: UIViewController, WKNavigationDelegate {
     private let defaults = UserDefaults.standard
     private var page: WKWebView?
@@ -17,6 +26,14 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
         SettingsView.pageURL(from: defaults.string(forKey: "pageURL") ?? "")
     }
 
+    private var orientation: KioskOrientation {
+        KioskOrientation(rawValue: defaults.string(forKey: "orientation") ?? "") ?? .portrait
+    }
+
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        orientation.mask
+    }
+
     override var prefersStatusBarHidden: Bool { true }
     override var prefersHomeIndicatorAutoHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
@@ -29,14 +46,44 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
         view.addGestureRecognizer(taps)
     }
 
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        layoutPage()
+    }
+
+    private func layoutPage() {
+        guard let page else { return }
+        let bounds = view.bounds
+        // Use the laid-out bounds because scene geometry can lag during rotation.
+        let windowIsLandscape = bounds.width > bounds.height
+        let quarterTurn = windowIsLandscape != (orientation == .landscape)
+        let rotation: CGFloat = quarterTurn ? (windowIsLandscape ? -.pi / 2 : .pi / 2) : 0
+        page.bounds = CGRect(origin: .zero, size: quarterTurn
+            ? CGSize(width: bounds.height, height: bounds.width)
+            : bounds.size)
+        page.center = CGPoint(x: bounds.midX, y: bounds.midY)
+        page.transform = CGAffineTransform(rotationAngle: rotation)
+    }
+
+    private func applyOrientation() {
+        if #available(iOS 16.0, *) {
+            setNeedsUpdateOfSupportedInterfaceOrientations()
+            view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: orientation.mask))
+        } else {
+            UIViewController.attemptRotationToDeviceOrientation()
+        }
+        layoutPage()
+    }
+
     func setActive(_ active: Bool) {
         self.active = active
         if active {
             guard !showingSettings else { return }
             if pageURL == nil {
                 openSettings()
-            } else if page == nil || reloadTimer == nil {
-                loadPage()
+            } else {
+                applyOrientation()
+                if page == nil || reloadTimer == nil { loadPage() }
             }
         } else {
             reloadTimer?.invalidate()
@@ -52,15 +99,18 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
         let settings = SettingsView(
             address: defaults.string(forKey: "pageURL") ?? "",
             seconds: String(refreshSeconds),
+            orientation: orientation,
             canCancel: pageURL != nil
         ) { [weak self] changes in
             guard let self else { return }
             if let changes {
                 self.defaults.set(changes.url.absoluteString, forKey: "pageURL")
                 self.defaults.set(changes.seconds, forKey: "refreshSeconds")
+                self.defaults.set(changes.orientation.rawValue, forKey: "orientation")
             }
             self.dismiss(animated: true) {
                 self.showingSettings = false
+                self.applyOrientation()
                 self.loadPage()
             }
         }
@@ -93,15 +143,9 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
         webView.isUserInteractionEnabled = false
         webView.accessibilityElementsHidden = true
         webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(webView)
-        NSLayoutConstraint.activate([
-            webView.topAnchor.constraint(equalTo: view.topAnchor),
-            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-        ])
         page = webView
+        layoutPage()
         return webView
     }
 

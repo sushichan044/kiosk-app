@@ -3,8 +3,9 @@ import SwiftUI
 struct SettingsView: View {
     @State var address: String
     @State var seconds: String
+    @State var orientation: KioskOrientation
     let canCancel: Bool
-    let onFinish: ((url: URL, seconds: Int)?) -> Void
+    let onFinish: ((url: URL, seconds: Int, orientation: KioskOrientation)?) -> Void
 
     var body: some View {
         Form {
@@ -29,9 +30,20 @@ struct SettingsView: View {
                 Text("更新間隔を 15〜86,400 秒の範囲で指定できます。")
             }
             Section {
+                Picker("画面の向き", selection: $orientation) {
+                    Text("縦").tag(KioskOrientation.portrait)
+                    Text("横").tag(KioskOrientation.landscape)
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text("画面の向き")
+            } footer: {
+                Text("キオスク表示中の向きを固定します。")
+            }
+            Section {
                 Button("保存して表示") {
                     if let url = Self.pageURL(from: address), let interval {
-                        onFinish((url, interval))
+                        onFinish((url, interval, orientation))
                     }
                 }
                 .disabled(Self.pageURL(from: address) == nil || interval == nil)
