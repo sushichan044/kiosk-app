@@ -1,12 +1,20 @@
 (() => {
     const notifyFailure = () => window.webkit.messageHandlers.pageFailure.postMessage(null);
+    const notifyRecovery = () => window.webkit.messageHandlers.pageRecovery.postMessage(null);
     const addListener = EventTarget.prototype.addEventListener;
     const isServerError = (status) => status >= 500 && status <= 599;
+    const disconnectedSockets = new Set();
 
     window.WebSocket = new Proxy(window.WebSocket, {
         construct(target, args, newTarget) {
             const socket = Reflect.construct(target, args, newTarget);
-            addListener.call(socket, "close", notifyFailure, { once: true });
+            addListener.call(socket, "open", () => {
+                if (disconnectedSockets.delete(socket.url) && disconnectedSockets.size === 0) notifyRecovery();
+            }, { once: true });
+            addListener.call(socket, "close", () => {
+                disconnectedSockets.add(socket.url);
+                notifyFailure();
+            }, { once: true });
             return socket;
         },
     });
