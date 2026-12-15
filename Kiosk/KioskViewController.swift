@@ -171,7 +171,7 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
     func webView(
         _ webView: WKWebView,
         decidePolicyFor action: WKNavigationAction,
-        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+        decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void
     ) {
         guard let frame = action.targetFrame else {
             decisionHandler(.cancel)
@@ -190,7 +190,7 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
     func webView(
         _ webView: WKWebView,
         decidePolicyFor response: WKNavigationResponse,
-        decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
+        decisionHandler: @escaping @MainActor @Sendable (WKNavigationResponsePolicy) -> Void
     ) {
         guard response.isForMainFrame else {
             decisionHandler(.allow)
