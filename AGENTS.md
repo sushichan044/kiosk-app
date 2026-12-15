@@ -1,10 +1,11 @@
-# Apple の実装ガイドの参照方法
+# Apple 公式スキルの参照方法
 
-Swift の設計や API を選ぶ前に、使用中の Xcode に同梱された Apple のガイドから、変更に関係する資料を探して読む。
+Swift の設計や API を選ぶ前に、[Apple の公式手順](https://developer.apple.com/documentation/xcode/extending-and-customizing-agents)に従い、使用中の Xcode からスキルを一時ディレクトリに出力する。
 
 ```sh
-docs="$(xcode-select -p)/../PlugIns/IDEIntelligenceChat.framework/Resources/AdditionalDocumentation"
-ls "$docs"
+skills_dir="$(mktemp -d)"
+xcrun agent skills export --output-dir "$skills_dir"
+ls "$skills_dir"/*/SKILL.md
 ```
 
-たとえば、並行処理を変更するときは `Swift-Concurrency-Updates.md` を読む。該当する資料がない場合や API の対応 OS を確認するときは、[Apple Developer Documentation](https://developer.apple.com/documentation/) を参照する。
+一覧から変更に関係するスキルを選び、該当する `SKILL.md` を読んで実装に反映する。該当するスキルがない場合や API の対応 OS を確認するときは、[Apple Developer Documentation](https://developer.apple.com/documentation/) を参照する。
