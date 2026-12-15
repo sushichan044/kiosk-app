@@ -16,6 +16,7 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
     private var navigation: WKNavigation?
     private var pendingRequest: URL?
     private var reloadTimer: Timer?
+    private var retryScheduled = false
     private var active = false
     private var showingSettings = false
     private var refreshSeconds: Int {
@@ -136,6 +137,7 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
                 WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
             )
             configuration.userContentController.add(PageFailureHandler(target: self), name: "pageFailure")
+            configuration.userContentController.add(PageRecoveryHandler(target: self), name: "pageRecovery")
         }
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
@@ -151,6 +153,7 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
 
     private func scheduleReload(after seconds: TimeInterval) {
         reloadTimer?.invalidate()
+        retryScheduled = false
         reloadTimer = Timer.scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.loadPage() }
         }
@@ -159,6 +162,7 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
     private func retry() {
         guard active, !showingSettings else { return }
         scheduleReload(after: 5)
+        retryScheduled = true
     }
 
     func webView(
@@ -227,6 +231,11 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
             retry()
         }
     }
+
+    fileprivate func pageReportedRecovery() {
+        guard active, !showingSettings, retryScheduled else { return }
+        scheduleReload(after: TimeInterval(refreshSeconds))
+    }
 }
 
 private final class PageFailureHandler: NSObject, WKScriptMessageHandler {
@@ -239,5 +248,18 @@ private final class PageFailureHandler: NSObject, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame else { return }
         target?.pageReportedFailure()
+    }
+}
+
+private final class PageRecoveryHandler: NSObject, WKScriptMessageHandler {
+    weak var target: KioskViewController?
+
+    init(target: KioskViewController) {
+        self.target = target
+    }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame else { return }
+        target?.pageReportedRecovery()
     }
 }
