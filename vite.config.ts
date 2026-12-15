@@ -2,7 +2,7 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   fmt: {
-    ignorePatterns: ["pnpm-lock.yaml"],
+    ignorePatterns: [".agents/skills/**", "pnpm-lock.yaml"],
     jsdoc: {
       commentLineStrategy: "multiline",
     },
