@@ -1,0 +1,8 @@
+catalogs:
+  dev:
+    vite-plus: 1.10.0
+    vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
+overrides:
+  vite@*: catalog:dev
+
+saveExact: true

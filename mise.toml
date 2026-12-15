@@ -1,3 +1,9 @@
+[tools]
+vite-plus = { version = "1.10.0", postinstall = "vp env off" } # do not manage nodejs with vite-plus
+
+[plugins]
+vite-plus = "https://github.com/markmals/mise-vite-plus"
+
 [tasks.format]
 description = "Format Swift source files"
 run = "xcrun swift-format format --configuration .swift-format --in-place --recursive Kiosk"
