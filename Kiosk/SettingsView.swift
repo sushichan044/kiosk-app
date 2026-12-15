@@ -63,9 +63,10 @@ struct SettingsView: View {
     static func pageURL(from address: String) -> URL? {
         let address = address.trimmingCharacters(in: .whitespacesAndNewlines)
         guard var components = URLComponents(string: address),
-              let scheme = components.scheme?.lowercased(), ["http", "https"].contains(scheme),
-              let host = components.host, !host.isEmpty,
-              components.user == nil, components.password == nil else { return nil }
+            let scheme = components.scheme?.lowercased(), ["http", "https"].contains(scheme),
+            let host = components.host, !host.isEmpty,
+            components.user == nil, components.password == nil
+        else { return nil }
         components.scheme = scheme
         components.host = host.lowercased()
         if components.path.isEmpty { components.path = "/" }

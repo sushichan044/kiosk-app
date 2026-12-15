@@ -1,0 +1,7 @@
+[tasks.format]
+description = "Format Swift source files"
+run = "xcrun swift-format format --configuration .swift-format --in-place --recursive Kiosk"
+
+[tasks.lint]
+description = "Check Swift formatting"
+run = "xcrun swift-format lint --configuration .swift-format --strict --recursive Kiosk"

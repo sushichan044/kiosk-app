@@ -59,9 +59,11 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
         let windowIsLandscape = bounds.width > bounds.height
         let quarterTurn = windowIsLandscape != (orientation == .landscape)
         let rotation: CGFloat = quarterTurn ? (windowIsLandscape ? -.pi / 2 : .pi / 2) : 0
-        page.bounds = CGRect(origin: .zero, size: quarterTurn
-            ? CGSize(width: bounds.height, height: bounds.width)
-            : bounds.size)
+        page.bounds = CGRect(
+            origin: .zero,
+            size: quarterTurn
+                ? CGSize(width: bounds.height, height: bounds.width)
+                : bounds.size)
         page.center = CGPoint(x: bounds.midX, y: bounds.midY)
         page.transform = CGAffineTransform(rotationAngle: rotation)
     }
@@ -132,7 +134,8 @@ final class KioskViewController: UIViewController, WKNavigationDelegate {
         let configuration = WKWebViewConfiguration()
         configuration.allowsInlineMediaPlayback = true
         if let scriptURL = Bundle.main.url(forResource: "PageMonitor", withExtension: "js"),
-           let source = try? String(contentsOf: scriptURL, encoding: .utf8) {
+            let source = try? String(contentsOf: scriptURL, encoding: .utf8)
+        {
             configuration.userContentController.addUserScript(
                 WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true)
             )
