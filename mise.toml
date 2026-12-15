@@ -11,3 +11,6 @@ run = "xcrun swift-format format --configuration .swift-format --in-place --recu
 [tasks.lint]
 description = "Check Swift formatting"
 run = "xcrun swift-format lint --configuration .swift-format --strict --recursive Kiosk"
+
+[tasks.extract-skills]
+run = "xcrun agent skills export --output-dir {{ cwd }}/.agents/skills"
